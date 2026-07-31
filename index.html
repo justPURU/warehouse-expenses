@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Warehouse Expense Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <h2>Warehouse Expense Dashboard</h2>
+
+  <select id="metric">
+    <option value="amount_with_tax">Amount With Tax</option>
+    <option value="amount_without_tax">Amount Without Tax</option>
+    <option value="qty">Qty</option>
+  </select>
+
+  <canvas id="chart"></canvas>
+
+<script>
+const API_URL = "YOUR_SCRIPT_URL";
+
+async function fetchData() {
+  const res = await fetch(API_URL);
+  return await res.json();
+}
+
+function groupData(data, metric) {
+  const grouped = {};
+
+  data.forEach(d => {
+    if (d.warehouse === "Total") return;
+
+    const key = d.item;
+
+    if (!grouped[key]) {
+      grouped[key] = {
+        Haryana: 0,
+        Mumbai: 0,
+        Bangalore: 0
+      };
+    }
+
+    grouped[key][d.warehouse] += Number(d[metric]) || 0;
+  });
+
+  return grouped;
+}
+
+function renderChart(grouped) {
+  const labels = Object.keys(grouped);
+
+  const haryana = labels.map(l => grouped[l].Haryana);
+  const mumbai = labels.map(l => grouped[l].Mumbai);
+  const bangalore = labels.map(l => grouped[l].Bangalore);
+
+  new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Haryana', data: haryana },
+        { label: 'Mumbai', data: mumbai },
+        { label: 'Bangalore', data: bangalore }
+      ]
+    }
+  });
+}
+
+async function init() {
+  const data = await fetchData();
+  const metric = document.getElementById("metric").value;
+
+  const grouped = groupData(data, metric);
+  renderChart(grouped);
+}
+
+document.getElementById("metric").addEventListener("change", init);
+
+init();
+</script>
+
+</body>
+</html>
